@@ -14,3 +14,8 @@ cpu/src/jvmTest/resources/reference/README.md and LICENSES/.
 
 Apple ROMs and disk operating systems are third-party binary inputs, outside
 the BSD licence. Their presence does not grant redistribution rights.
+
+The application icon (desktop/.../AppIcon.kt) is a pixel-art drawing of the
+six-colour Apple logo, a trademark of Apple Inc. It is used to identify the
+machine being emulated, and the BSD licence grants no rights in it. AppleIIslop
+is not affiliated with or endorsed by Apple.

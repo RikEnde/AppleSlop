@@ -3,9 +3,11 @@
 
 package appleiislop.desktop
 
+import java.awt.Color
 import java.awt.Image
 import java.awt.RenderingHints
 import java.awt.Taskbar
+import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -15,18 +17,62 @@ import java.nio.ByteOrder
 import javax.imageio.ImageIO
 import javax.swing.JFrame
 
-/** Pixel-art monitor icon; image scaling and native icon encoders reused from Beebslop. */
+/**
+ * The application icon: the Apple II's six-colour apple, in square pixels on a
+ * dark rounded square, shaped and sized like Elkslop's and Beebslop's icons so
+ * they sit alike in the Dock. The logo is Apple's trademark (see NOTICE). The
+ * native icon encoders are Beebslop's.
+ */
 object AppIcon {
-    private val base: BufferedImage by lazy {
-        BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB).apply {
-            val g = createGraphics()
-            g.color = java.awt.Color(0xD8C9A7); g.fillRoundRect(2, 2, 28, 24, 4, 4)
-            g.color = java.awt.Color(0x20251D); g.fillRect(5, 5, 22, 17)
-            g.color = java.awt.Color(0x33FF66)
-            g.fillRect(8, 9, 5, 1); g.fillRect(12, 9, 1, 6); g.fillRect(8, 14, 5, 1)
-            g.fillRect(15, 14, 5, 2)
-            g.color = java.awt.Color(0xA99A7A); g.fillRect(11, 26, 10, 3); g.fillRect(6, 29, 20, 2)
-            g.dispose()
+    private val APPLE = arrayOf(
+        "...................ggg....",
+        ".................ggggg....",
+        "................ggggg.....",
+        "...............ggggg......",
+        "..............ggggg.......",
+        "..............ggg.........",
+        "..........................",
+        ".....ggggggg....gggggggg..",
+        "...gggggggggg..ggggggggggg",
+        "..gggggggggggggggggggggggg",
+        ".ggggggggggggggggggggggggg",
+        ".yyyyyyyyyyyyyyyyyyyyyyyy.",
+        "yyyyyyyyyyyyyyyyyyyyyyy...",
+        "yyyyyyyyyyyyyyyyyyyyyy....",
+        "ooooooooooooooooooooo.....",
+        "ooooooooooooooooooooo.....",
+        "ooooooooooooooooooooo.....",
+        "rrrrrrrrrrrrrrrrrrrrrr....",
+        "rrrrrrrrrrrrrrrrrrrrrrr...",
+        "rrrrrrrrrrrrrrrrrrrrrrrrr.",
+        "pppppppppppppppppppppppppp",
+        ".ppppppppppppppppppppppppp",
+        ".ppppppppppppppppppppppppp",
+        "..bbbbbbbbbbbbbbbbbbbbbbbb",
+        "..bbbbbbbbbbbbbbbbbbbbbbbb",
+        "...bbbbbbbbbbbbbbbbbbbbbb.",
+        "....bbbbbbbbb..bbbbbbbbb..",
+        "......bbbbbb....bbbbbb....",
+    )
+
+    /** The stripes from the top, as in the logo. */
+    private val PALETTE = mapOf(
+        'g' to 0xFF61BB46.toInt(), // green, and the leaf
+        'y' to 0xFFFDB827.toInt(), // yellow
+        'o' to 0xFFF5821F.toInt(), // orange
+        'r' to 0xFFE03A3E.toInt(), // red
+        'p' to 0xFF963D97.toInt(), // purple
+        'b' to 0xFF009DDC.toInt(), // blue
+    )
+
+    /** The background: a dark warm grey, muted like the other icons', so the stripes stand out. */
+    const val BACKGROUND = 0xFF3A3632.toInt()
+
+    private val apple: BufferedImage by lazy {
+        BufferedImage(APPLE[0].length, APPLE.size, BufferedImage.TYPE_INT_ARGB).apply {
+            for ((y, row) in APPLE.withIndex()) {
+                for ((x, char) in row.withIndex()) PALETTE[char]?.let { setRGB(x, y, it) }
+            }
         }
     }
 
@@ -34,8 +80,15 @@ object AppIcon {
     fun render(size: Int): BufferedImage {
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.color = Color(BACKGROUND, true)
+        val corner = size * 0.36
+        g.fill(RoundRectangle2D.Double(0.0, 0.0, size.toDouble(), size.toDouble(), corner, corner))
+        // The apple fills 3/4 of the height, centred, keeping its pixels square.
+        val height = size * 3 / 4
+        val width = height * APPLE[0].length / APPLE.size
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR)
-        g.drawImage(base, 0, 0, size, size, null)
+        g.drawImage(apple, (size - width) / 2, (size - height) / 2, width, height, null)
         g.dispose()
         return image
     }
