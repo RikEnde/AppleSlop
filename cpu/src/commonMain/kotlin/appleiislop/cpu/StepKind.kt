@@ -14,6 +14,6 @@ enum class StepKind {
     /** Took an NMI: pushed PC and status and jumped through $FFFA. */
     NMI,
 
-    /** Did nothing: the CPU is halted by a JAM opcode until reset. */
+    /** An idle bus read: the CPU is halted by a JAM opcode until reset. */
     HALTED,
 }

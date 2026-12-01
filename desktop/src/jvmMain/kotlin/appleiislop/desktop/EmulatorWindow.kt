@@ -75,9 +75,14 @@ class EmulatorWindow(roms: Roms, private val options: Options) : Emulator.Listen
         screen.requestFocusInWindow()
         for ((drive, file) in options.disks.withIndex()) if (file != null) insertDisk(drive, file)
         options.tape?.let { if (insertTape(it)) emulator.playTape() }
-        options.typeText?.let { emulator.type(it, delayFrames = BOOT_FRAMES) }
+
         emulator.post { it.video.monochrome = options.monochrome }
         for (address in options.breakpoints) emulator.setBreakpoint(address, true)
+        options.runFile?.let { file ->
+            try { emulator.type(Floppy.open(file).runCommand + "\n", delayFrames = SOURCE_BOOT_FRAMES) }
+            catch (e: IOException) { JOptionPane.showMessageDialog(frame, e.message, "Run Program", JOptionPane.ERROR_MESSAGE) }
+        }
+        options.typeText?.let { emulator.type(it, delayFrames = if (options.runFile == null) BOOT_FRAMES else 0) }
         emulator.start()
     }
 
@@ -334,9 +339,10 @@ class EmulatorWindow(roms: Roms, private val options: Options) : Emulator.Listen
 
     private fun insertDisk(drive: Int, file: File) {
         try {
-            val disk = DiskFile.load(file)
+            val floppy = Floppy.open(file)
+            val disk = floppy.disk
             // A disk inside the app keeps its changes in memory until Save Disk As.
-            emulator.insertDisk(drive, disk, file.takeUnless(::isBundled))
+            emulator.insertDisk(drive, disk, file.takeUnless { isBundled(it) || floppy.built })
             diskNames[drive] = file.name
             writeProtectItems[drive].isSelected = disk.writeProtected
             updateTitle()
@@ -422,7 +428,8 @@ class EmulatorWindow(roms: Roms, private val options: Options) : Emulator.Listen
             Insert a boot disk in drive 1 and Power Cycle to boot it.
             DOS 3.3: CATALOG lists files; RUN HELLO runs the welcome program.
             Disk changes are saved back to their image when the motor stops.
-            Bundled disks keep changes in memory; Save Disk As keeps a copy.
+            Bundled and source-built disks keep changes in memory; Save Disk As keeps a copy.
+            Insert Disk also accepts .bas and .asm sources. --run SOURCE builds and runs one.
             """.trimIndent(),
             "Keyboard",
             JOptionPane.PLAIN_MESSAGE,

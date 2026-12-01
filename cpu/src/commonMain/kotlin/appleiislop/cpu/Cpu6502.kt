@@ -10,10 +10,11 @@ import appleiislop.cpu.Operation.*
  * Portable NMOS 6502, executing one whole instruction (or interrupt) at a time.
  *
  * Bus operations are emitted in order, including dummy accesses. Scheduling and
- * machine-specific wait states, such as the BBC Micro's 1 MHz cycle stretching,
+ * machine-specific wait states
  * belong to the machine, not to this class.
  * This is not a pin-level model: RDY, mid-instruction reset, and interrupt-vector
- * hijacking are not implemented. See README for the interrupt sampling contract.
+ * hijacking are not implemented. IRQ is checked between steps; CLI, SEI and PLP
+ * delay changes to the sampled I flag by one instruction. NMI edges are latched.
  *
  * All 256 opcodes execute, including the undocumented ones, as on the real chip.
  * Set [rejectUndocumentedOpcodes] to throw [UndocumentedOpcodeException] instead,

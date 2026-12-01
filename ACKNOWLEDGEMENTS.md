@@ -34,6 +34,9 @@ These are the sources used by the implementation and its tests.
   memory map and soft-switch table used by `Apple2MemoryBus.kt` and
   `SoftSwitches.kt`.
 
+- **Andy McFadden**: [CiderPress II DOS format notes](https://ciderpress2.com/formatdoc/DOS-notes.html),
+  used to check the devkit disk writer's catalog, allocation bitmap and file layouts.
+
 ## Emulator references
 
 - **R. Belmont**: MAME's BSD-3-Clause

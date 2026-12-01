@@ -1,7 +1,8 @@
 # Disk images
 
 - `dos33-master.dsk`: 143,360-byte DOS-order image. Boots DOS 3.3 System Master;
-  `CATALOG` lists files. Used by the boot/save/reload regression test.
+  `CATALOG` lists files. Used by the boot/save/reload regression test. The devkit bundles it as a
+  resource and copies its first three tracks into generated disks for DOS boot.
 - `prodos-2.4.3.po`: 143,360-byte ProDOS-order image already present in the
   checkout. It is not part of the boot regression tests.
 

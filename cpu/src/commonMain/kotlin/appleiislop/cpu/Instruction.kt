@@ -3,7 +3,7 @@
 
 package appleiislop.cpu
 
-internal enum class AddressingMode {
+enum class AddressingMode {
     IMPLIED, ACCUMULATOR, IMMEDIATE,
     ZERO_PAGE, ZERO_PAGE_X, ZERO_PAGE_Y,
     ABSOLUTE, ABSOLUTE_X, ABSOLUTE_Y,
@@ -35,7 +35,7 @@ internal enum class Operation {
     SBX, // X = (A AND X) - immediate, flags as CMP
     LAS, // A, X, S = memory AND S
 
-    // Undocumented, unstable on real chips. See README for the chosen behavior.
+    // Undocumented, unstable on real chips. See Cpu6502 for the deterministic model.
     ANE, // A = (A OR magic) AND X AND immediate
     LXA, // A, X = (A OR magic) AND immediate
     SHA, // store A AND X AND (high byte + 1)
