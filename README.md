@@ -59,6 +59,8 @@ Build and run Applesoft BASIC (`.bas`) or 6502 assembly (`.asm`) source:
 
 ```sh
 ./run.sh --run programs/hello.bas
+./run.sh --run programs/colors.asm
+./run.sh --run programs/hcolors.asm
 ./run.sh --run programs/greeting.asm
 ./run.sh --run programs/mandelbrot.asm
 ./gradlew :devkit:buildPrograms

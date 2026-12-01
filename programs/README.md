@@ -1,5 +1,21 @@
 # Cross-development programs
 
+`colors.asm` quickly draws all 16 lo-res colours, a rectangle, a triangle, a
+circle, crossing lines and nested frames. Press any key to return to BASIC.
+`colors-basic.bas` draws the same design using Applesoft graphics commands,
+with four text rows; this educational version takes longer to draw.
+
+`hcolors.asm` shows the eight hi-res `HCOLOR` values as bars, then an orange
+circle, a blue triangle and a violet square inside a green one, with labels in
+the four text rows of mixed mode. Hi-res colour is an NTSC artefact: a lone dot
+is violet or green by its column, or blue or orange when its byte has bit 7
+set, and two dots side by side are white. That is why thin white seams appear
+where green meets violet: their dots meet there, as on a real Apple II.
+Those six colours are all hi-res has, so there is no red: orange is the
+nearest. Lo-res has it as `COLOR=1`, the first swatch after black in
+`colors.asm`.
+`hcolors-basic.bas` draws the same picture with `HCOLOR` and `HPLOT`.
+
 `hello.bas` prints an Applesoft greeting. `greeting.asm` prints through the
 monitor's COUT routine. `mandelbrot.asm` draws the Mandelbrot set in hi-res
 graphics, using the sibling examples' 4.12 fixed-point calculation and 32
@@ -12,6 +28,8 @@ add an explicit `.gitignore` exception for other sources you want to share.
 
 ```sh
 ./run.sh --run programs/hello.bas
+./run.sh --run programs/colors.asm
+./run.sh --run programs/hcolors.asm
 ./run.sh --run programs/greeting.asm --break 6000
 ./run.sh --run programs/mandelbrot.asm
 ./gradlew :devkit:buildPrograms

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 package appleiislop.desktop
 
+import appleiislop.apple2.Video
 import appleiislop.devkit.*
 import java.nio.file.Files
 import kotlin.test.*
@@ -65,6 +66,78 @@ class DevkitIntegrationTest {
         typist.enqueue("PRINT 31415\n", delayFrames = 10)
         repeat(120) { typist.onFrame(machine); Emulator.runFrame(machine) }
         assertTrue(machine.textLines().any { it.trim() == "31415" }, machine.textLines().joinToString("\n"))
+    }
+
+    @Test fun colorDemoDrawsAllSixteenColorsWithinASecondAndReturnsToBasic() {
+        val source = java.io.File(System.getProperty("appleiislop.romDirectory"))
+            .parentFile.resolve("programs/colors.asm")
+        val program = Devkit.build(source)
+        val start = program.symbols.getValue("start")
+        val done = program.symbols.getValue("done")
+        val run = runHeadless(Roms.load(null), Options.parse(arrayOf(
+            "--run", source.path, "--frames", "1200", "--break", start.toString(16))))
+        assertEquals(start, run.breakpoint)
+        val machine = run.machine
+        val began = machine.clock.ticks
+        while (machine.cpu.programCounter != done &&
+            machine.clock.ticks - began < appleiislop.apple2.Apple2Clock.TICKS_PER_SECOND) machine.step()
+        assertEquals(done, machine.cpu.programCounter, "Drawing must finish within one emulated second")
+        assertFalse(machine.video.text)
+        assertFalse(machine.video.hires)
+        assertFalse(machine.video.mixed)
+        // The palette strip: colour c fills x = 4 + 2c; y = 2 is the low nibble of text row 1.
+        for (color in 0..15) assertEquals(color, machine.bus.peek(0x480 + 4 + color * 2) and 15, "colour $color")
+        machine.step() // done clears keys typed while drawing
+        machine.keyboard.press(65)
+        repeat(60) { Emulator.runFrame(machine) }
+        assertTrue(machine.video.text)
+        val typist = appleiislop.apple2.Typist()
+        typist.enqueue("PRINT 2468\n", delayFrames = 10)
+        repeat(120) { typist.onFrame(machine); Emulator.runFrame(machine) }
+        assertTrue(machine.textLines().any { it.trim() == "2468" }, machine.textLines().joinToString("\n"))
+    }
+
+    @Test fun hiresColorDemoShowsTheEightHcolorsAndReturnsToBasic() {
+        val source = java.io.File(System.getProperty("appleiislop.romDirectory"))
+            .parentFile.resolve("programs/hcolors.asm")
+        val program = Devkit.build(source)
+        val start = program.symbols.getValue("start")
+        val done = program.symbols.getValue("done")
+        val run = runHeadless(Roms.load(null), Options.parse(arrayOf(
+            "--run", source.path, "--frames", "1200", "--break", start.toString(16))))
+        assertEquals(start, run.breakpoint)
+        val machine = run.machine
+        val began = machine.clock.ticks
+        while (machine.cpu.programCounter != done &&
+            machine.clock.ticks - began < appleiislop.apple2.Apple2Clock.TICKS_PER_SECOND) machine.step()
+        assertEquals(done, machine.cpu.programCounter, "Drawing must finish within one emulated second")
+        assertTrue(machine.video.hires)
+        assertTrue(machine.video.mixed)
+        assertFalse(machine.video.text)
+        repeat(2) { Emulator.runFrame(machine) }
+        // The middle of each 35-dot bar, on line 36, as the monitor shows it.
+        val expected = listOf(Video.BLACK, Video.GREEN, Video.VIOLET, Video.WHITE,
+            Video.BLACK, Video.ORANGE, Video.BLUE, Video.WHITE)
+        for ((hcolor, colour) in expected.withIndex()) {
+            val x = Video.LEFT + (35 * hcolor + 17) * 2
+            assertEquals(colour, machine.video.pixels[(Video.TOP + 36 * 2) * Video.WIDTH + x], "HCOLOR=$hcolor")
+        }
+        // The shapes: orange circle, blue triangle, violet in green.
+        fun at(dot: Int, line: Int) = machine.video.pixels[(Video.TOP + line * 2) * Video.WIDTH + Video.LEFT + dot * 2]
+        assertEquals(Video.ORANGE, at(50, 116))
+        assertEquals(Video.BLUE, at(140, 140))
+        assertEquals(Video.GREEN, at(205, 90))
+        assertEquals(Video.VIOLET, at(235, 116))
+        assertTrue(machine.textLines()[21].trim().startsWith("BLK  GRN  VIO"), machine.textLines().joinToString("\n"))
+        machine.step() // done clears keys typed while drawing
+        machine.keyboard.press(65)
+        repeat(60) { Emulator.runFrame(machine) }
+        assertTrue(machine.video.text)
+        assertFalse(machine.video.mixed)
+        val typist = appleiislop.apple2.Typist()
+        typist.enqueue("PRINT 1357\n", delayFrames = 10)
+        repeat(120) { typist.onFrame(machine); Emulator.runFrame(machine) }
+        assertTrue(machine.textLines().any { it.trim() == "1357" }, machine.textLines().joinToString("\n"))
     }
 
     @Test fun commandBuildsMultipleFilesAndReportsErrors() {
