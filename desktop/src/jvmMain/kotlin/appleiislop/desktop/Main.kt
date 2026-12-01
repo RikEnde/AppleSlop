@@ -20,6 +20,9 @@ import kotlin.system.exitProcess
 /** Frames to wait after power-on before typing: the monitor takes under a second to start BASIC. */
 const val BOOT_FRAMES = 60
 
+/** Allow DOS to boot before typing a source program's run command. */
+const val SOURCE_BOOT_FRAMES = 300
+
 /** How long a headless run waits, past its frames, for media to finish or text to be typed: two minutes. */
 const val HEADLESS_LIMIT_FRAMES = 2 * 60 * 60
 
@@ -34,9 +37,11 @@ const val USAGE = """Usage: appleIIslop [options]
   --break ADDR        Set a breakpoint at hex ADDR; repeat for more. A headless run ends
                       at the first breakpoint or its frame limit
   --frames N          60ths of a second to run before the screenshot or listing (default: 120);
-                      the run goes on while disk/tape playback or queued typing is active
+                      the run goes on while disk/tape playback or queued typing is active,
+                      with one second for the last typed command to execute
   --tape FILE         Insert and play a PCM WAV cassette (use --no-disk for BASIC)
-  --disk FILE         Put a disk image (.dsk, .do, .po or .nib) in drive 1; it boots at power-on
+  --run FILE          Build a .bas/.asm source on a DOS disk, boot, load and run it
+  --disk FILE         Accepts .bas/.asm source too. Put a disk image (.dsk, .do, .po or .nib) in drive 1; it boots at power-on
   --disk2 FILE        Put a disk image in drive 2
   --no-disk           Leave out the Disk II interface, so the machine starts in BASIC
   --type TEXT         Type TEXT once the machine has started; \n is RETURN
@@ -63,6 +68,7 @@ data class Options(
     val typeText: String? = null,
     val monochrome: Boolean = false,
     val tape: File? = null,
+    val runFile: File? = null,
 ) {
     companion object {
         fun parse(args: Array<String>): Options {
@@ -81,6 +87,7 @@ data class Options(
                     "--no-sound" -> options.copy(sound = false)
                     "--mono" -> options.copy(monochrome = true)
                     "--tape" -> options.copy(tape = File(value()))
+                    "--run" -> File(value()).let { options.copy(runFile = it, disks = listOf(it, options.disks[1])) }
                     "--disk" -> options.copy(disks = listOf(File(value()), options.disks[1]))
                     "--disk2" -> options.copy(disks = listOf(options.disks[0], File(value())))
                     "--no-disk" -> options.copy(diskInterface = false)
@@ -103,6 +110,9 @@ data class Options(
             }
             if (!options.diskInterface && options.disks.any { it != null }) {
                 throw IllegalArgumentException("--disk and --disk2 need the Disk II interface: leave out --no-disk")
+            }
+            if (options.runFile != null && options.disks[0] != options.runFile) {
+                throw IllegalArgumentException("--run and --disk select the same drive; use only one")
             }
             return options
         }
@@ -207,26 +217,30 @@ class HeadlessRun(val machine: Apple2Machine, val breakpoint: Int?)
  * Builds a machine and runs [Options.screenshotFrames] frames (60ths of a
  * second) as fast as possible, with the disks and text from [options]. It runs
  * on while a disk in drive 1 is turning, a tape plays, or text is being typed, for up to
- * [HEADLESS_LIMIT_FRAMES] more. Disk changes are not saved. With
+ * [HEADLESS_LIMIT_FRAMES] more, including one second after the final typed key.
+ * Disk changes are not saved. With
  * [Options.breakpoints], stops before executing the instruction at the first breakpoint reached.
  */
 fun runHeadless(roms: Roms, options: Options): HeadlessRun {
     val machine = roms.newMachine()
     machine.video.monochrome = options.monochrome
     for ((drive, file) in options.disks.withIndex()) {
-        if (file != null) machine.disk?.drives?.get(drive)?.disk = DiskFile.load(file)
+        if (file != null) machine.disk?.drives?.get(drive)?.disk = Floppy.open(file).disk
     }
     options.tape?.let { machine.cassette.insert(TapeFile.load(it)); machine.cassette.play() }
     val typist = Typist()
-    options.typeText?.let { typist.enqueue(it, delayFrames = BOOT_FRAMES) }
+    options.runFile?.let { typist.enqueue(Floppy.open(it).runCommand + "\n", delayFrames = SOURCE_BOOT_FRAMES) }
+    options.typeText?.let { typist.enqueue(it, delayFrames = if (options.runFile == null) BOOT_FRAMES else 0) }
     val debugger = Debugger(machine.bus::peek)
     for (address in options.breakpoints) debugger.setBreakpoint(address)
     // With no disk in drive 1 the boot ROM turns the drive for ever, looking for one.
     fun loading() = machine.disk?.let { it.spinning && it.drives[0].disk != null } == true
     var frames = 0
+    var typingSettle = 0
     while (frames < options.screenshotFrames ||
-        ((typist.busy || loading() || machine.cassette.mode == appleiislop.apple2.Cassette.Mode.PLAYING) && frames < options.screenshotFrames + HEADLESS_LIMIT_FRAMES)
+        ((typist.busy || typingSettle > 0 || loading() || machine.cassette.mode == appleiislop.apple2.Cassette.Mode.PLAYING) && frames < options.screenshotFrames + HEADLESS_LIMIT_FRAMES)
     ) {
+        if (typist.busy) typingSettle = 60 else if (typingSettle > 0) typingSettle--
         typist.onFrame(machine)
         val finished = Emulator.runFrame(machine, Frame(machine.clock.ticks), {
             debugger.active && debugger.shouldStop(machine.cpu)

@@ -25,8 +25,8 @@ package appleiislop.apple2
  *
  * The disk is modelled a nibble at a time, not a bit at a time:
  *
- * - It turns at 300 rpm, and a nibble passes the head every 32 cycles (8 bits
- *   of 4 µs). The head's place on the track comes from the clock, so a program
+ * - A nibble passes the head every 32 cycles (8 bits
+ *   of roughly 4 µs); revolution time depends on the track length. The head's place on the track comes from the clock, so a program
  *   has to keep up with the disk as on the real machine.
  * - A nibble is ready, with bit 7 set, for the first [VALID_TICKS] cycles of its
  *   32; the rest of the time the register is still shifting, and reads with

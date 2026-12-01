@@ -54,7 +54,7 @@ import javax.swing.text.DefaultCaret
  *
  * @param title the window title.
  * @param labels names for addresses, such as a machine's OS entry points: the
- *   code view shows `JSR OSWRCH` for `JSR $FFEE`, and Go to accepts the name.
+ *   code view can show `JSR COUT` for `JSR $FDED`, and Go to accepts the name.
  * @param configureFrame a last word on the frame, such as setting its icon.
  *
  * Keys: F5 continue, F6 pause, F7 step into, F8 step over, Shift+F8 step out,

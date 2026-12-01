@@ -27,7 +27,7 @@ import appleiislop.cpu.StepKind
  *
  * @param peek reads memory as the CPU sees it, without side effects.
  * @param framesPerSnapshot how many [tick]s apart the snapshots are while the
- *   machine runs; 5 frames at 50 Hz is ten a second.
+ *   machine runs; 5 frames at about 60 Hz is about twelve a second.
  */
 class DebugSession(
     private val peek: (address: Int) -> Int,

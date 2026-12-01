@@ -33,12 +33,48 @@ The window is 640 × 480 at 1x, with nearest-neighbour scaling and a 4:3 display
 Disk formats are `.dsk`/`.do` (DOS sector order), `.po` (ProDOS order) and `.nib`.
 Desktop disk changes are saved to their source file when the motor stops,
 on eject, or on shutdown. Disks inside a packaged app stay in memory until
-**Save Disk As**. Headless runs never write back to source disk images.
+**Save Disk As**. Headless runs never write back to source disk images. After queued typing ends,
+they allow one second for the last command to execute, within the two-minute
+extension limit; use `--frames` for programs needing longer execution.
 A new blank disk needs formatting with DOS `INIT`; it has no filesystem yet.
 
 Other options include `--disk2 FILE`, `--roms DIR`, `--frames N`, `--mono`,
 `--no-sound`, `--disassemble A-B`, `--origin ADDR` and `--log-keys`.
 ROMs are included in the desktop jar; `--roms` overrides them.
+
+### Example: The Oregon Trail
+
+With the game's disk images saved locally in `disks/`, boot the first disk:
+
+```sh
+./run.sh --disk disks/oregon-trail-1.dsk
+```
+
+When the game asks for the other side, choose **Disk > Drive 1 > Insert Disk...**
+and select `oregon-trail-2.dsk`. These game images are not bundled with the project.
+
+## Cross-development
+
+Build and run Applesoft BASIC (`.bas`) or 6502 assembly (`.asm`) source:
+
+```sh
+./run.sh --run programs/hello.bas
+./run.sh --run programs/greeting.asm
+./run.sh --run programs/mandelbrot.asm
+./gradlew :devkit:buildPrograms
+./gradlew :devkit:run --args="--symbols -o build/greeting.dsk programs/greeting.asm"
+```
+
+`--disk`, `--disk2` and **Disk > Insert Disk** also accept sources. They are built
+onto a fresh bootable DOS 3.3 disk; source files are never overwritten by disk
+writes. Use **Save Disk As** to keep changes. `--run` boots drive 1 and types
+the appropriate DOS load/run commands before any `--type` text. Disk images
+passed to `--run` simply boot, like `--disk`. These options require Disk II.
+
+The CLI matches the sibling devkits (`-o`, `--name`, `--exec`, `--symbols`,
+`--all`). Assembly uses the C64 devkit syntax; BASIC is Applesoft, not BBC BASIC
+or Commodore BASIC. See [programs/README.md](programs/README.md) for syntax,
+loading commands and limits.
 
 ## Debugger
 
@@ -64,17 +100,6 @@ breakpoint reached and reports the registers:
 
 Breakpoints stop before the instruction executes. If none is reached, the
 headless run ends at its usual frame limit, including any media/typing extension.
-
-### Example: The Oregon Trail
-
-With the game's disk images saved locally in `disks/`, boot the first disk:
-
-```sh
-./run.sh --disk disks/oregon-trail-1.dsk
-```
-
-When the game asks for the other side, choose **Disk > Drive 1 > Insert Disk...**
-and select `oregon-trail-2.dsk`. These game images are not bundled with the project.
 
 ## Cassettes
 
@@ -129,6 +154,7 @@ The input comparator polarity was checked against
 - `apple2/src/commonMain`: 48 KiB RAM, 16 KiB Language Card, memory bus,
   keyboard latch, soft switches, speaker, video and slot-6 Disk II.
 - `desktop/src/jvmMain`: Swing UI, emulation worker, audio, file I/O and CLI.
+- `devkit`: host assembler, Applesoft tokenizer, DOS disk writer and build CLI.
 - `debugger/src/jvmMain`: reusable Swing debugger window and session.
 - `commonTest` / `jvmTest`: CPU vectors, real-ROM boot and disk integration tests.
 
@@ -141,7 +167,7 @@ Copy-protected disk timing and analog composite-video effects are not complete.
 ## Build and verify
 
 ```sh
-./gradlew :cpu:jvmTest :apple2:jvmTest :debugger:jvmTest :desktop:jvmTest :desktop:fatJar
+./gradlew :cpu:jvmTest :apple2:jvmTest :debugger:jvmTest :devkit:jvmTest :desktop:jvmTest :desktop:fatJar
 java -jar desktop/build/libs/appleiislop.jar --no-disk
 ./gradlew :desktop:packageApp
 ./gradlew :desktop:packageDmg       # macOS only
@@ -152,7 +178,9 @@ Native packages include a Java runtime. JVM tests and the runnable jar have
 been verified with Gradle; native package tasks have not been exercised.
 
 Tests cover BASIC execution and RESET, DOS boot/save/reload, sector-order and
-nibble round trips, bundled ROMs, screenshot output and option validation.
+nibble round trips, bundled ROMs, screenshot output, debugger stepping and option
+validation. Cross-development tests compare tokens against the Applesoft ROM
+and boot/load/run source-built disks through Disk II.
 
 ## Credits and licensing
 

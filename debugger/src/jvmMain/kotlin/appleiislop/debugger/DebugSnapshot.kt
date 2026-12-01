@@ -17,7 +17,7 @@ class DebugSnapshot(
     val halted: Boolean,
     /** CPU cycles since power on, without any wait states the machine adds. */
     val cycles: Long,
-    /** Video frames since power on, as the machine counts them. */
+    /** Completed worker frames; the desktop counter continues across power cycles. */
     val frame: Long,
     /** All 64 KiB as the CPU sees it now (RAM, ROM, I/O), read without side effects. */
     val memory: IntArray,

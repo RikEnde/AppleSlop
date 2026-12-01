@@ -13,6 +13,7 @@ kotlin {
     sourceSets {
         jvmMain.dependencies {
             implementation(project(":apple2"))
+            implementation(project(":devkit"))
             implementation(project(":debugger"))
         }
         jvmTest.dependencies { implementation(kotlin("test")) }

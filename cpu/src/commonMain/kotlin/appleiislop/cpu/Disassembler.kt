@@ -46,7 +46,7 @@ data class DisassembledInstruction(
  * knows nothing about any machine: it reads memory through [peek], which must
  * not have side effects (reading a timer or a keyboard register to show it must
  * not acknowledge it), and asks [label] for a name for each address an operand
- * names, so a machine can show `JSR OSWRCH` instead of `JSR $FFEE`.
+ * names, so a machine can show `JSR COUT` instead of `JSR $FDED`.
  *
  * Addresses wrap at 64 KiB, as on the CPU. Bytes after the end of memory come
  * from the start.
